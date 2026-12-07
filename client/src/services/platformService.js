@@ -4,6 +4,9 @@ import {
   signOut as firebaseSignOut,
   updateProfile,
   updatePassword,
+  sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
 } from "firebase/auth";
 import { ref, get, set, update, remove, push, onValue } from "firebase/database";
 import { auth, rtdb, getSecondaryAuth } from "../lib/firebase";
@@ -164,6 +167,237 @@ export async function logoutAll() {
   if (auth?.currentUser) {
     await firebaseSignOut(auth);
   }
+}
+
+/**
+ * Masks an email address for safe UI feedback (e.g., "a***d@gmail.com").
+ */
+export function maskEmailAddress(email) {
+  const clean = String(email || "").trim();
+  const atIdx = clean.indexOf("@");
+  if (atIdx <= 0) return clean;
+  const local = clean.slice(0, atIdx);
+  const domain = clean.slice(atIdx);
+  if (local.length <= 2) {
+    return `${local[0]}***${domain}`;
+  }
+  return `${local[0]}${"*".repeat(Math.min(5, local.length - 2))}${local[local.length - 1]}${domain}`;
+}
+
+/**
+ * Resolves a registered account in RTDB by email or username for password recovery.
+ */
+export async function resolveRegisteredAccountForReset(identifier) {
+  const cleanId = String(identifier || "").trim();
+  if (!cleanId) {
+    throw new Error("IDENTIFIER_REQUIRED");
+  }
+
+  if (cleanId.toLowerCase() === "admin@123" || cleanId.toLowerCase() === "admin") {
+    throw new Error("ADMIN_USE_PROFILE_SETTINGS");
+  }
+
+  let matchedUid = null;
+  let matchedProfile = null;
+  let matchedEntry = null;
+
+  const lookupKey = normalizeKey(cleanId);
+  try {
+    const unameSnap = await get(ref(rtdb, `usernames/${lookupKey}`));
+    if (unameSnap.exists()) {
+      matchedEntry = unameSnap.val();
+      matchedUid = matchedEntry?.uid || null;
+    }
+  } catch (err) {
+    console.warn("Username lookup note:", err?.message);
+  }
+
+  if (matchedUid) {
+    const userSnap = await get(ref(rtdb, `users/${matchedUid}`));
+    if (userSnap.exists()) {
+      matchedProfile = userSnap.val();
+    }
+  }
+
+  // Fallback scan in /users if /usernames entry was absent or key normalized differently
+  if (!matchedProfile) {
+    const usersSnap = await get(ref(rtdb, "users"));
+    if (usersSnap.exists()) {
+      const lower = cleanId.toLowerCase();
+      for (const [uid, profile] of Object.entries(usersSnap.val() || {})) {
+        if (!profile) continue;
+        const pEmail = String(profile.email || "").trim().toLowerCase();
+        const pAuthEmail = String(profile.authEmail || "").trim().toLowerCase();
+        const pUsername = String(profile.username || "").trim().toLowerCase();
+        if (pEmail === lower || pAuthEmail === lower || pUsername === lower) {
+          matchedUid = uid;
+          matchedProfile = profile;
+          break;
+        }
+      }
+    }
+  }
+
+  if (!matchedProfile && !matchedEntry) {
+    throw new Error("USER_NOT_FOUND");
+  }
+
+  if (matchedProfile?.active === false) {
+    throw new Error("ACCOUNT_DISABLED");
+  }
+
+  const displayEmail = String(
+    matchedProfile?.email || matchedEntry?.email || ""
+  )
+    .trim()
+    .toLowerCase();
+  const authEmail = String(
+    matchedProfile?.authEmail || matchedEntry?.authEmail || displayEmail
+  )
+    .trim()
+    .toLowerCase();
+
+  if (
+    !authEmail ||
+    !VALID_EMAIL_REGEX.test(authEmail) ||
+    authEmail.endsWith("@academy.local.com")
+  ) {
+    throw new Error("NO_REAL_EMAIL_REGISTERED");
+  }
+
+  const displayName =
+    matchedProfile?.displayName ||
+    matchedProfile?.name?.en ||
+    matchedProfile?.name?.ar ||
+    displayEmail.split("@")[0];
+
+  return {
+    uid: matchedUid,
+    email: displayEmail || authEmail,
+    authEmail,
+    maskedEmail: maskEmailAddress(displayEmail || authEmail),
+    displayName,
+    role: matchedProfile?.role || matchedEntry?.role || "student",
+  };
+}
+
+/**
+ * Sends a Firebase password reset email to the registered user's email address.
+ * Sets localized email language and return URL back to the app.
+ */
+export async function requestPasswordReset(identifier, lang = "en") {
+  if (!auth) {
+    throw new Error("FIREBASE_NOT_CONFIGURED");
+  }
+
+  const account = await resolveRegisteredAccountForReset(identifier);
+
+  try {
+    auth.languageCode = lang === "ar" ? "ar" : "en";
+  } catch {
+    // ignore if auth instance languageCode is read-only
+  }
+
+  const origin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "http://localhost:5173";
+
+  const actionCodeSettings = {
+    url: `${origin}/?mode=resetPassword`,
+    handleCodeInApp: false,
+  };
+
+  try {
+    await sendPasswordResetEmail(auth, account.authEmail, actionCodeSettings);
+  } catch (err) {
+    const code = err?.code || "";
+    if (
+      code === "auth/unauthorized-continue-uri" ||
+      code === "auth/invalid-continue-uri"
+    ) {
+      await sendPasswordResetEmail(auth, account.authEmail);
+    } else {
+      throw err;
+    }
+  }
+
+  return {
+    ...account,
+    sentAt: Date.now(),
+  };
+}
+
+/**
+ * Verifies a Firebase password reset action code (oobCode) and returns the associated email.
+ */
+export async function verifyResetOobCode(oobCode) {
+  if (!auth) {
+    throw new Error("FIREBASE_NOT_CONFIGURED");
+  }
+  const cleanCode = String(oobCode || "").trim();
+  if (!cleanCode) {
+    throw new Error("INVALID_RESET_CODE");
+  }
+  return await verifyPasswordResetCode(auth, cleanCode);
+}
+
+/**
+ * Completes password reset using the verified oobCode and new password,
+ * then updates RTDB metadata and triggers optional SMTP confirmation email.
+ */
+export async function completePasswordReset(oobCode, newPassword, lang = "en") {
+  if (!auth) {
+    throw new Error("FIREBASE_NOT_CONFIGURED");
+  }
+  const cleanCode = String(oobCode || "").trim();
+  const cleanPassword = String(newPassword || "").trim();
+  if (!cleanCode) {
+    throw new Error("INVALID_RESET_CODE");
+  }
+  if (cleanPassword.length < 6) {
+    throw new Error("PASSWORD_TOO_SHORT");
+  }
+
+  const email = await verifyPasswordResetCode(auth, cleanCode);
+  await confirmPasswordReset(auth, cleanCode, cleanPassword);
+
+  let recipientName = email.split("@")[0];
+  try {
+    const lookup = await resolveRegisteredAccountForReset(email);
+    if (lookup?.displayName) recipientName = lookup.displayName;
+    if (lookup?.uid) {
+      await update(ref(rtdb, `users/${lookup.uid}`), {
+        passwordUpdatedAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    }
+  } catch {
+    // Non-blocking: RTDB rules or missing metadata must not block a successful Auth reset
+  }
+
+  // Optional custom confirmation email if local proxy SMTP is configured
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    await fetch("http://localhost:3001/api/auth/send-reset-confirmation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email,
+        recipientName,
+        loginUrl:
+          typeof window !== "undefined" ? window.location.origin : "http://localhost:5173",
+        lang,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+  } catch {
+    // Optional proxy confirmation — ignore silently if proxy is offline
+  }
+
+  return { email, recipientName };
 }
 
 /**

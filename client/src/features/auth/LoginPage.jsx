@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Lock,
@@ -30,6 +30,7 @@ import {
 } from "../../utils/soundEffects";
 import LanguageDropdown from "../../components/common/LanguageDropdown";
 import RobotMascotSvg from "../../components/common/RobotMascotSvg";
+import ForgotPasswordModal from "./ForgotPasswordModal";
 
 export default function LoginPage() {
   const { t } = useTranslation();
@@ -38,12 +39,14 @@ export default function LoginPage() {
   const { theme, toggleTheme, logoSrc } = useTheme();
   const { showPopup } = usePopup();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(isSoundEnabled());
 
   const [isIdentifierFocused, setIsIdentifierFocused] = useState(false);
@@ -112,6 +115,12 @@ export default function LoginPage() {
       setRememberMe(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (location.state?.prefillEmail) {
+      setIdentifier(location.state.prefillEmail);
+    }
+  }, [location.state]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -571,13 +580,10 @@ export default function LoginPage() {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    showPopup({
-                      title: t("auth.forgotPassword"),
-                      message: t("auth.forgotPasswordHint"),
-                      type: "info",
-                    })
-                  }
+                  onClick={() => {
+                    if (soundOn) playClickSound();
+                    setForgotOpen(true);
+                  }}
                   className={`font-bold hover:underline cursor-pointer ${isDark ? "text-cyan-300 hover:text-cyan-200" : "text-white/95 hover:text-white drop-shadow-xs"
                     }`}
                 >
@@ -682,6 +688,12 @@ export default function LoginPage() {
           </section>
         </div>
       </main>
+
+      <ForgotPasswordModal
+        open={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        initialIdentifier={identifier}
+      />
     </div>
   );
 }

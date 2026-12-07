@@ -14,6 +14,7 @@ import PlatformCachePrompt from "./components/common/PlatformCachePrompt";
 // High-performance code-split lazy routes
 const LoginPage = lazy(() => import("./features/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./features/auth/RegisterPage"));
+const ResetPasswordPage = lazy(() => import("./features/auth/ResetPasswordPage"));
 const AdminDashboard = lazy(() => import("./features/admin/AdminDashboard"));
 const InstructorDashboard = lazy(() => import("./features/instructor/InstructorDashboard"));
 const StudentDashboard = lazy(() => import("./features/student/StudentDashboard"));
@@ -35,9 +36,27 @@ function RootRedirect() {
   return <Navigate to="/student" replace />;
 }
 
+function getResetActionParams() {
+  if (typeof window === "undefined") return { isReset: false, oobCode: "" };
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode");
+    const oobCode = params.get("oobCode") || "";
+    return {
+      isReset: mode === "resetPassword" && Boolean(oobCode),
+      oobCode,
+    };
+  } catch {
+    return { isReset: false, oobCode: "" };
+  }
+}
+
 function shouldShowSplash() {
   if (typeof window === "undefined" || !window.sessionStorage) return false;
   try {
+    if (getResetActionParams().isReset) {
+      return false;
+    }
     const params = new URLSearchParams(window.location.search);
     if (params.get("splash") === "1" || params.get("intro") === "1") {
       return true;
@@ -88,6 +107,16 @@ class AppErrorBoundary extends Component {
 
 export default function App() {
   const [showIntro, setShowIntro] = useState(() => shouldShowSplash());
+  const [resetAction, setResetAction] = useState(() => getResetActionParams());
+
+  const handleClearResetParams = () => {
+    setResetAction({ isReset: false, oobCode: "" });
+    if (typeof window !== "undefined" && window.history?.replaceState) {
+      try {
+        window.history.replaceState({}, "", window.location.pathname || "/");
+      } catch {}
+    }
+  };
 
   useEffect(() => {
     // Intercept hard refresh shortcuts (Ctrl+F5, Ctrl+Shift+R, Cmd+Shift+R, Shift+F5)
@@ -161,7 +190,7 @@ export default function App() {
             <UploadProgressProvider>
               {showIntro && <RobotIntroSplash onComplete={handleCompleteIntro} />}
               <PlatformCachePrompt />
-              <MemoryRouter initialEntries={["/"]}>
+              <MemoryRouter initialEntries={[resetAction.isReset ? "/reset-password" : "/"]}>
                 <Toaster
                   position="top-center"
                   toastOptions={{
@@ -185,6 +214,15 @@ export default function App() {
                     <Route path="/" element={<RootRedirect />} />
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
+                    <Route
+                      path="/reset-password"
+                      element={
+                        <ResetPasswordPage
+                          oobCode={resetAction.oobCode}
+                          onClearResetParams={handleClearResetParams}
+                        />
+                      }
+                    />
 
                     <Route
                       path="/admin/*"

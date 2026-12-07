@@ -13,6 +13,7 @@ const { processChatbotMessageWithDataset } = await import(
 );
 const chatRouter = require("../llm-proxy/routes/chat.js");
 const assignmentRouter = require("../llm-proxy/routes/assignment.js");
+const authRouter = require("../llm-proxy/routes/auth.js");
 
 const SAMPLE_DATASET = {
   role: "instructor",
@@ -405,11 +406,14 @@ await runCase("13. Structural Check: Critical Feature Files Exist & Client Dist 
     "client/src/utils/assignmentPdfDownloader.js",
     "client/src/utils/platformChatbotEngine.js",
     "client/src/features/assignments/LiveAnnotationModal.jsx",
+    "client/src/features/auth/ForgotPasswordModal.jsx",
+    "client/src/features/auth/ResetPasswordPage.jsx",
     "client/src/features/lessons/LessonLibraryModule.jsx",
     "client/src/features/instructor/StudentProgressTrackerModule.jsx",
     "client/src/features/scoreboard/ScoreboardModule.jsx",
     "client/src/components/common/PlatformChatbotWidget.jsx",
     "llm-proxy/routes/chat.js",
+    "llm-proxy/routes/auth.js",
     "llm-training/Modelfile",
     "llm-training/chatbot_knowledge_dataset.jsonl",
   ];
@@ -465,6 +469,39 @@ await runCase("16. AI Summary Breakdown for Teacher Contains Model Answers & Why
   assert.ok(q1, "Must contain diagnostic for Part B - Q1");
   assert.ok(q1.whyWrong && q1.whyWrong.length > 10, "Must explain why student got it wrong");
   assert.ok(q1.correctAnswer && q1.correctAnswer.length > 10, "Must provide the correct model answer");
+});
+
+await runCase("17. Professional Password Reset & Confirmation HTML Email Templates (EN + AR)", async () => {
+  const htmlEn = authRouter._test.buildPasswordResetEmailHtml({
+    recipientName: "Motaz Ali",
+    email: "motaz@athar.edu",
+    resetLink: "http://localhost:5173/?mode=resetPassword&oobCode=TEST_123",
+    lang: "en",
+  });
+  assert.match(htmlEn, /Athar Educational Platform/);
+  assert.match(htmlEn, /Hello Motaz Ali/);
+  assert.match(htmlEn, /motaz@athar\.edu/);
+  assert.match(htmlEn, /Reset My Password/);
+  assert.match(htmlEn, /oobCode=TEST_123/);
+
+  const htmlAr = authRouter._test.buildPasswordResetEmailHtml({
+    recipientName: "معتز علي",
+    email: "motaz@athar.edu",
+    resetLink: "http://localhost:5173/?mode=resetPassword&oobCode=TEST_AR",
+    lang: "ar",
+  });
+  assert.match(htmlAr, /dir="rtl"/);
+  assert.match(htmlAr, /منصة أثر التعليمية/);
+  assert.match(htmlAr, /تعيين كلمة مرور جديدة/);
+
+  const changedEn = authRouter._test.buildPasswordChangedEmailHtml({
+    recipientName: "Motaz Ali",
+    email: "motaz@athar.edu",
+    loginUrl: "http://localhost:5173",
+    lang: "en",
+  });
+  assert.match(changedEn, /Your Password Was Updated/);
+  assert.match(changedEn, /Sign In to Platform/);
 });
 
 const passed = results.filter((r) => r.status === "PASS").length;
