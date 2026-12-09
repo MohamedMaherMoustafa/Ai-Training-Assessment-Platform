@@ -43,13 +43,13 @@ The frontend initializes Firebase using `import.meta.env` variables with fallbac
 | Config Key | Environment Variable | Default / Fallback Value |
 |---|---|---|
 | `apiKey` | `VITE_FIREBASE_API_KEY` | `""` *(Must be supplied via `.env`)* |
-| `authDomain` | `VITE_FIREBASE_AUTH_DOMAIN` | `"training-assessment-platform.firebaseapp.com"` |
-| `databaseURL` | `VITE_FIREBASE_DATABASE_URL` | `"https://training-assessment-platform-default-rtdb.firebaseio.com"` |
-| `projectId` | `VITE_FIREBASE_PROJECT_ID` | `"training-assessment-platform"` |
-| `storageBucket` | `VITE_FIREBASE_STORAGE_BUCKET` | `"training-assessment-platform.firebasestorage.app"` |
-| `messagingSenderId` | `VITE_FIREBASE_MESSAGING_SENDER_ID` | `"762793101420"` |
-| `appId` | `VITE_FIREBASE_APP_ID` | `"1:762793101420:web:3a4dbc9a1bdfdb9643b049"` |
-| `measurementId` | `VITE_FIREBASE_MEASUREMENT_ID` | `"G-FR5SK5090B"` |
+| `authDomain` | `VITE_FIREBASE_AUTH_DOMAIN` | `"athar-platform-1337f.firebaseapp.com"` |
+| `databaseURL` | `VITE_FIREBASE_DATABASE_URL` | `"https://athar-platform-1337f-default-rtdb.firebaseio.com"` |
+| `projectId` | `VITE_FIREBASE_PROJECT_ID` | `"athar-platform-1337f"` |
+| `storageBucket` | `VITE_FIREBASE_STORAGE_BUCKET` | `"athar-platform-1337f.firebasestorage.app"` |
+| `messagingSenderId` | `VITE_FIREBASE_MESSAGING_SENDER_ID` | `"722377029523"` |
+| `appId` | `VITE_FIREBASE_APP_ID` | `"1:722377029523:web:da1bb0d47f077a9eed9a66"` |
+| `measurementId` | `VITE_FIREBASE_MEASUREMENT_ID` | `"G-BS1FF4XMPF"` |
 
 **Exported Firebase Service Instances:**
 - `app` — Primary Firebase App (`initializeApp(firebaseConfig)`)
@@ -151,7 +151,11 @@ Managed via `client/src/services/platformService.js`:
 | `quizzes/{quizId}` | Published/draft quizzes, questions (MCQ & theoretical), timers, difficulty |
 | `quizAccess/{quizId}/{studentId}` | Single-entry lock status, cheating violation logs, and instructor retake approvals |
 | `results/{resultId}` | Student quiz scores, answers, and AI theoretical evaluations |
-| `directChats/{chatId}` | 1-on-1 student–instructor real-time messaging and unread counters (`unreadByInstructor`, `unreadByStudent`) |
+| `directChats/{chatId}` | 1-on-1 student–instructor & peer-to-peer student messaging and unread counters (`unreadByInstructor`, `unreadByStudent`) |
+| `friendships/{uid}` | Course-bound student friend requests, pending approvals, and accepted classmate contacts |
+| `liveQuizDuels/{roomCode}` | Real-time 1v1 live quiz duel rooms, dual race tracks, and match states |
+| `notifications/{uid}` | Role-targeted real-time notifications and alert feed |
+| `weeklyReportsSent/{key}` | Automated weekly student progress report delivery tracking |
 | `courseSessions/{sessionId}` | Course live/video classroom sessions |
 | `notifications/{recipientId}` | Per-user notifications with read state |
 | `weeklyReportsSent` | Tracking flags for automated 7-day weekly progress report notifications |

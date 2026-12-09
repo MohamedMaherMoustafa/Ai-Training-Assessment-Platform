@@ -63,8 +63,8 @@ The platform provides end-to-end support for coursework, lesson materials, digit
 
 ---
 
-### 3. 💬 Real-Time Direct Chat & Live Attention Badges
-- **1-on-1 Student-Instructor Chat**: Real-time direct messaging channels powered by Firebase RTDB (`directChats/`).
+### 3. 💬 Real-Time Chat & Peer-to-Peer Classmate Messaging
+- **1-on-1 Student-Instructor & Student-Student Chat**: Real-time direct messaging channels powered by Firebase RTDB (`directChats/`), plus course-bound classmate friend requests and approvals (`friendships/`).
 - **Sidebar Unread Counter Badge**: Dynamically calculates unread messages based on user role (`unreadByInstructor` for instructors, `unreadByStudent` for students) and displays a vibrant gradient badge with a pulsing ping indicator beside the Direct Chat module.
 - **Mobile Menu Notification Indicator**: Floating red attention dot on the mobile hamburger menu button alerting users to unread messages even when the sidebar is collapsed.
 - **Instant Auto-Clear**: Automatically resets unread counters in real time when conversations are opened or while actively chatting.
@@ -222,7 +222,7 @@ The platform provides end-to-end support for coursework, lesson materials, digit
 │   │   ├── features/
 │   │   │   ├── admin/               # Overview & Instructors management
 │   │   │   ├── assignments/         # Assignment publishing & Live Annotation studio
-│   │   │   ├── auth/                # Login (with eye-covering mascot) & Registration pages
+│   │   │   ├── auth/                # Login (with eye-covering mascot), Registration & Forgot/Reset Password flow
 │   │   │   ├── courses/             # Courses & lesson material management
 │   │   │   ├── lessons/             # PDF Lesson library & student private notebooks
 │   │   │   ├── puzzles/             # 50 Cognitive IQ Puzzles module (single-attempt lock)
@@ -240,7 +240,7 @@ The platform provides end-to-end support for coursework, lesson materials, digit
 │   ├── server.js                    # Express endpoints (/api/chat, /api/quiz/generate, /api/assignment/grade)
 │   └── package.json
 ├── scripts/
-│   └── test-platform.mjs            # Automated 16-point platform verification suite
+│   └── test-platform.mjs            # Automated 17-point platform verification suite
 └── package.json                     # Root orchestrator scripts
 ```
 
@@ -271,7 +271,7 @@ The platform provides end-to-end support for coursework, lesson materials, digit
    ```
 
 3. **Configure Environment Variables**:
-   Create or edit `llm-proxy/.env`:
+   Create or edit `client/.env` (from `client/.env.example`, connected to Firebase project `athar-platform-1337f`) and `llm-proxy/.env` (from `llm-proxy/.env.example`):
    ```env
    PORT=3001
    GEMINI_API_KEY=your_gemini_api_key_here
@@ -296,7 +296,7 @@ The platform provides end-to-end support for coursework, lesson materials, digit
 
 ## 🧪 Automated Verification Suite
 
-The repository includes a comprehensive 16-stage test suite covering AI chatbot responses, quiz generation, scoreboard queries, lesson conceptual summarization, automated PDF grading diagnostics, and build integrity:
+The repository includes a comprehensive 17-stage test suite covering AI chatbot responses, quiz generation, scoreboard queries, lesson conceptual summarization, automated PDF grading diagnostics, password reset email templates, and build integrity:
 
 ```bash
 node scripts/test-platform.mjs

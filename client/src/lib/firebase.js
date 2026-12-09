@@ -5,20 +5,20 @@ import { getDatabase } from "firebase/database";
 import { getStorage } from "firebase/storage";
 import { getAnalytics, isSupported } from "firebase/analytics";
 
-const rawApiKey = import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDcFiKm1P-vUPy11SDGtzhwUhcQew87efU";
+const rawApiKey = import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCLaOyPKFs8GdW1y7OYS4osR4yIYYLisDQ";
 export const isFirebaseConfigured = Boolean(
   rawApiKey && rawApiKey !== "your_firebase_api_key"
 );
 
 export const firebaseConfig = {
   apiKey: rawApiKey,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "training-assessment-platform.firebaseapp.com",
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || "https://training-assessment-platform-default-rtdb.firebaseio.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "training-assessment-platform",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "training-assessment-platform.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "762793101420",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:762793101420:web:3a4dbc9a1bdfdb9643b049",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-FR5SK5090B",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "athar-platform-1337f.firebaseapp.com",
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || "https://athar-platform-1337f-default-rtdb.firebaseio.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "athar-platform-1337f",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "athar-platform-1337f.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "722377029523",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:722377029523:web:da1bb0d47f077a9eed9a66",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-BS1FF4XMPF",
 };
 
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
